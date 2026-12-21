@@ -1,0 +1,198 @@
+import type { INodeProperties } from 'n8n-workflow';
+import { complain, onlyOnce, tidy } from '../request';
+
+export const flowDescription: INodeProperties[] = [
+	{
+		displayName: 'Operation',
+		name: 'operation',
+		type: 'options',
+		noDataExpression: true,
+		displayOptions: { show: { resource: ['flow'] } },
+		options: [
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				action: 'Get many bot flows',
+				description: 'List bot flows',
+				routing: {
+					request: { method: 'GET', url: '/flows' },
+					send: { preSend: [tidy] },
+					output: { postReceive: [complain, { type: 'rootProperty', properties: { property: 'data' } }] },
+				},
+			},
+			{
+				name: 'Start',
+				value: 'start',
+				action: 'Start a bot flow',
+				description: 'Start a bot flow for a person',
+				routing: {
+					request: {
+						method: 'POST',
+						url: '=/flows/{{ encodeURIComponent(String($parameter["id"]).trim()) }}/start',
+					},
+					send: { preSend: [tidy, onlyOnce] },
+					output: { postReceive: [complain, { type: 'rootProperty', properties: { property: 'data' } }] },
+				},
+			},
+		],
+		default: 'getAll',
+	},
+	{
+		displayName: 'Return All',
+		name: 'returnAll',
+		type: 'boolean',
+		default: false,
+		displayOptions: { show: { resource: ['flow'], operation: ['getAll'] } },
+		description: 'Whether to return all results or only up to a given limit',
+		routing: {
+			send: { paginate: '={{ $value }}', type: 'query', property: 'limit', value: '100' },
+			operations: {
+				pagination: {
+					type: 'generic',
+					properties: {
+						continue: '={{ !!$response.body?.paging?.next }}',
+						request: { qs: { cursor: '={{ $response.body?.paging?.next }}' } },
+					},
+				},
+			},
+		},
+	},
+	{
+		displayName: 'Limit',
+		name: 'limit',
+		type: 'number',
+		typeOptions: { minValue: 1, maxValue: 100 },
+		default: 50,
+		displayOptions: { show: { resource: ['flow'], operation: ['getAll'], returnAll: [false] } },
+		description: 'Max number of results to return',
+		routing: { send: { type: 'query', property: 'limit' }, output: { maxResults: '={{$value}}' } },
+	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: { resource: ['flow'], operation: ['getAll'] } },
+		options: [
+			{
+				displayName: 'Search',
+				name: 'search',
+				type: 'string',
+				placeholder: 'e.g. review',
+				default: '',
+				routing: { send: { type: 'query', property: 'search' } },
+				description: 'A word of the name',
+			},
+			{
+				displayName: 'Start Type',
+				name: 'startsBy',
+				type: 'string',
+				placeholder: 'e.g. api',
+				default: '',
+				routing: { send: { type: 'query', property: 'starts_by' } },
+				description: 'Only those that start this way',
+			},
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				options: [
+					{ name: 'Active', value: 'active' },
+					{ name: 'Draft', value: 'draft' },
+					{ name: 'Inactive', value: 'inactive' },
+				],
+				default: 'draft',
+				routing: { send: { type: 'query', property: 'status' } },
+				description: 'Only those in this state',
+			},
+		],
+	},
+	{
+		displayName: 'Flow Name or ID',
+		name: 'id',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getFlows' },
+		default: '',
+		required: true,
+		displayOptions: { show: { resource: ['flow'], operation: ['start'] } },
+		description: 'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
+	},
+	{
+		displayName: 'To',
+		name: 'to',
+		type: 'string',
+		placeholder: 'e.g. 919876543210',
+		default: '',
+		routing: { send: { type: 'body', property: 'to' } },
+		required: true,
+		displayOptions: { show: { resource: ['flow'], operation: ['start'] } },
+		description: 'The number of the person',
+	},
+	{
+		displayName: 'Values',
+		name: 'values',
+		type: 'fixedCollection',
+		typeOptions: { multipleValues: true },
+		placeholder: 'Add Value',
+		default: {},
+		options: [
+			{
+				name: 'one',
+				displayName: 'Value',
+				values: [
+					{
+						displayName: 'Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						description: 'The name of the field',
+					},
+					{
+						displayName: 'Value',
+						name: 'value',
+						type: 'string',
+						default: '',
+						description: 'The value of the field',
+					},
+				],
+			},
+		],
+		routing: {
+			send: {
+				type: 'body',
+				property: 'values',
+				value: '={{ Object.fromEntries(($value.one || []).filter(({ name }) => name).map(({ name, value }) => [name, value])) }}',
+			},
+		},
+		displayOptions: { show: { resource: ['flow'], operation: ['start'] } },
+		description: 'For example the number of the order. The flow reads each one as {{var.order_id}}.',
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: { resource: ['flow'], operation: ['start'] } },
+		options: [
+			{
+				displayName: 'Contact Name',
+				name: 'contactName',
+				type: 'string',
+				placeholder: 'e.g. Asha Sharma',
+				default: '',
+				routing: { send: { type: 'body', property: 'contact.name' } },
+				description: 'Used when the number is new to your account',
+			},
+			{
+				displayName: 'Replace Running Flow',
+				name: 'replace',
+				type: 'boolean',
+				default: false,
+				routing: { send: { type: 'body', property: 'replace' } },
+				description: 'Whether a flow that runs for this person is stopped first',
+			},
+		],
+	},
+];

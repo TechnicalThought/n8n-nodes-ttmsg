@@ -1,0 +1,32 @@
+{
+	"name": "n8n-nodes-ttmsg",
+	"version": "1.0.0",
+	"description": "n8n community node for TTMSG: send WhatsApp messages, start workflows with new messages, orders and payments",
+	"license": "MIT",
+	"homepage": "https://ttmsg.com/developers/n8n",
+	"keywords": ["n8n-community-node-package", "whatsapp", "ttmsg", "messages", "crm"],
+	"author": { "name": "TTMSG", "email": "support@ttmsg.com" },
+	"repository": { "type": "git", "url": "git+https://github.com/TechnicalThought/n8n-nodes-ttmsg.git" },
+	"scripts": {
+		"build": "n8n-node build",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": ["dist"],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": ["dist/credentials/TtmsgApi.credentials.js"],
+		"nodes": ["dist/nodes/Ttmsg/Ttmsg.node.js", "dist/nodes/TtmsgTrigger/TtmsgTrigger.node.js"]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.6.5",
+		"eslint": "9.39.4",
+		"prettier": "3.8.3",
+		"release-it": "21.2.0",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": { "n8n-workflow": "*" }
+}

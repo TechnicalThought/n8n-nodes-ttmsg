@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-ttmsg.ttmsg",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Communication", "Sales"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://ttmsg.com/developers/n8n" }],
+		"primaryDocumentation": [{ "url": "https://ttmsg.com/developers/n8n" }]
+	}
+}
