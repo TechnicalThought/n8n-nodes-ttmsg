@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-ttmsg",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "n8n community node for TTMSG: send WhatsApp messages, start workflows with new messages, orders and payments",
 	"license": "MIT",
 	"homepage": "https://ttmsg.com/developers/n8n",
